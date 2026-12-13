@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>威士忌品飲筆記 | Whisky Journal</title>
+<meta name="description" content="個人酒櫃與品飲筆記，資料只存在你的瀏覽器。未滿十八歲請勿飲酒。">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#14100c;color:#f3e9d7;line-height:1.6}
+header{background:linear-gradient(135deg,#241407,#6b3a0e 60%,#a16207);padding:28px 18px;text-align:center}
+h1{margin:0;font-size:clamp(27px,6vw,42px)}.sub{opacity:.92}
+.warn{background:#7f1d1d;color:#fff;text-align:center;font-weight:700;padding:11px 14px}
+main{max-width:1060px;margin:auto;padding:16px 14px 40px}
+.card{background:#221910;border:1px solid #4d3519;border-radius:16px;padding:16px;margin:14px 0}
+input,select,textarea,button{font:inherit;border-radius:10px;border:1px solid #6b4a24;padding:9px 11px;background:#14100c;color:#f3e9d7;width:100%}
+button{background:#b45309;color:#fff;border:0;cursor:pointer;font-weight:700;width:auto;padding:9px 16px}
+button.alt{background:#3a2812;border:1px solid #6b4a24}button.danger{background:#991b1b}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}label{font-size:14px;opacity:.95}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.bottle{background:#2b1e10;border:1px solid #5a3c1a;border-radius:14px;padding:14px}.bottle h3{margin:0}
+.tag{display:inline-block;background:#45301b;border-radius:999px;padding:1px 9px;margin:2px;font-size:13px}
+.chip{display:inline-block;margin:3px;padding:6px 11px;border-radius:999px;border:1px solid #6b4a24;background:#14100c;cursor:pointer;width:auto;color:#f3e9d7}
+.chip.on{background:#b45309;color:#fff}
+.muted{opacity:.82;font-size:14px}.big{font-size:26px;font-weight:800;color:#fbbf24}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;text-align:center}
+.bar-row{display:grid;grid-template-columns:90px 1fr 44px;gap:8px;align-items:center;margin:5px 0}
+.bar{height:16px;background:#3a2812;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#b45309,#f59e0b)}
+footer{text-align:center;padding:24px 16px 40px;font-size:14px;opacity:.94}a{color:#fbbf24}
+.note{border-top:1px dashed #5a3c1a;padding:8px 0}
+</style></head><body>
+<div class="warn">⚠️ 未滿十八歲請勿飲酒，理性飲酒，酒後不開車</div>
+<header><h1>🥃 威士忌品飲筆記</h1><p class="sub">個人酒櫃 · 品飲紀錄 · 統計圖表（資料只存在你的瀏覽器 localStorage）</p>
+<p><a href="https://kavalan-whisky.github.io/whisky-map/" target="_blank" rel="noopener">🗺️ 前往威士忌酒廠地圖 Whisky Map</a></p></header>
+<main>
+<section class="card"><h2>📊 酒櫃統計</h2><div class="stats" id="stats"></div>
+<h3>產區分布</h3><div id="regionBars"></div>
+<h3>評分分布（每瓶平均分）</h3><canvas id="scoreChart" width="640" height="220" style="width:100%;max-width:640px;background:#1a120a;border-radius:12px"></canvas>
+<div id="scoreBars"></div></section>
+
+<section class="card"><h2 id="formTitle">➕ 新增酒瓶</h2>
+<form id="bottleForm"><input type="hidden" id="f-id">
+<div class="row">
+<label>酒廠 *<input id="f-distillery" required placeholder="例：噶瑪蘭"></label>
+<label>酒款 *<input id="f-name" required placeholder="例：經典獨奏"></label>
+<label>年份／酒齡<input id="f-age" placeholder="例：12 年 / 2015"></label>
+<label>產區<select id="f-region"><option>蘇格蘭高地</option><option>蘇格蘭斯佩賽</option><option>蘇格蘭艾雷島</option><option>蘇格蘭低地</option><option>日本</option><option>台灣</option><option>美國波本</option><option>愛爾蘭</option><option>其他</option></select></label>
+<label>酒精度 ABV %<input id="f-abv" type="number" step="0.1" min="0" max="100" value="43"></label>
+<label>購入價 NT$<input id="f-price" type="number" min="0" value="0"></label>
+<label>購入日<input id="f-date" type="date"></label>
+<label>剩餘量 %<input id="f-remaining" type="range" min="0" max="100" value="100"><span id="remVal">100%</span></label>
+</div><p><button type="submit" id="saveBtn">儲存酒瓶</button> <button type="button" class="alt" id="cancelEdit" style="display:none">取消編輯</button></p></form></section>
+
+<section class="card"><h2>🍾 我的酒櫃</h2>
+<div class="row"><input id="q" type="search" placeholder="搜尋酒廠 / 酒款 / 產區">
+<select id="regionFilter"><option value="">全部產區</option></select>
+<select id="sort"><option value="new">最新購入</option><option value="price-desc">價格高→低</option><option value="price-asc">價格低→高</option><option value="score">評分高→低</option><option value="name">名稱</option></select></div>
+<p class="muted" id="listCount"></p><div class="grid" id="grid"></div></section>
+
+<section class="card" id="noteCard" style="display:none"><h2 id="noteTitle">✍️ 新增品飲筆記</h2>
+<form id="noteForm"><input type="hidden" id="n-bottle">
+<div class="row"><label>品飲日期<input id="n-date" type="date" required></label>
+<label>總分（0–100）<input id="n-score" type="number" min="0" max="100" value="85" required></label></div>
+<p>香氣標籤</p><div id="n-aroma"></div><p>口感標籤</p><div id="n-palate"></div><p>尾韻標籤</p><div id="n-finish"></div>
+<label>自由筆記<textarea id="n-text" rows="3" placeholder="加水前後變化、搭配食物、心情…"></textarea></label>
+<p><button type="submit">儲存品飲筆記</button></p></form>
+<h3>品飲歷史</h3><div id="noteHistory"></div></section>
+
+<section class="card"><h2>💾 匯出 / 匯入</h2>
+<p class="muted">資料只存在此瀏覽器的 localStorage，不會上傳。換裝置前請先匯出 JSON 備份。</p>
+<p><button id="exportBtn">匯出 JSON</button> <label style="display:inline-block">匯入檔案 <input id="importFile" type="file" accept=".json,application/json" style="width:auto"></label></p>
+<textarea id="ioText" rows="4" placeholder="匯出的 JSON 會顯示在這裡；也可貼上 JSON 後按下方匯入"></textarea>
+<p><button class="alt" id="importBtn">從文字框匯入 JSON</button> <span id="ioMsg" class="muted"></span></p></section>
+</main>
+<footer><p><strong>⚠️ 未滿十八歲請勿飲酒，理性飲酒，酒後不開車。</strong>飲酒過量，有害健康。</p>
+<p>本站為個人紀錄工具，非營利教育用途；範例酒瓶僅供示範，可自由刪除。所有資料只保存在你的瀏覽器 localStorage。</p></footer>
+<script>
+"use strict";
+const KEY="whisky-journal-v1";
+const TAGS=["果香","泥煤","雪莉","香草","辛香","蜂蜜","堅果","煙燻","花香","柑橘","巧克力","海鹽","木質","太妃糖"];
+const REGIONS=["蘇格蘭高地","蘇格蘭斯佩賽","蘇格蘭艾雷島","蘇格蘭低地","日本","台灣","美國波本","愛爾蘭","其他"];
+function seed(){return [
+{id:"seed1",distillery:"範例酒廠 A",name:"（範例）雪莉桶 12 年",age:"12 年",region:"蘇格蘭斯佩賽",abv:43,price:1800,date:"2026-01-01",remaining:80,example:true,
+notes:[{id:"sn1",date:"2026-01-02",score:86,aroma:["雪莉","果香"],palate:["蜂蜜","堅果"],finish:["木質"],text:"範例筆記：可刪除此酒瓶。"}]},
+{id:"seed2",distillery:"範例酒廠 B",name:"（範例）泥煤島嶼 10 年",age:"10 年",region:"蘇格蘭艾雷島",abv:46,price:2100,date:"2026-02-01",remaining:60,example:true,notes:[]},
+{id:"seed3",distillery:"範例酒廠 C",name:"（範例）台灣單一麥芽",age:"無年份",region:"台灣",abv:46,price:2600,date:"2026-03-01",remaining:100,example:true,notes:[]}];}
+let bottles;
+try{const raw=localStorage.getItem(KEY);bottles=raw?JSON.parse(raw):seed();if(!raw)save();}
+catch(e){bottles=seed();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(bottles));}catch(e){}}
+function uid(){return "id"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function avgScore(b){return b.notes&&b.notes.length?+(b.notes.reduce((s,n)=>s+ +n.score,0)/b.notes.length).toFixed(1):null;}
+function addBottle(data){const b={id:uid(),distillery:data.distillery,name:data.name,age:data.age||"",region:data.region||"其他",
+abv:+data.abv||0,price:+data.price||0,date:data.date||"",remaining:Math.min(100,Math.max(0,+data.remaining==null?100:+data.remaining)),notes:[]};
+bottles.unshift(b);save();render();return b;}
+function updateBottle(id,data){const b=bottles.find(x=>x.id===id);if(!b)return null;
+Object.assign(b,{distillery:data.distillery,name:data.name,age:data.age||"",region:data.region,abv:+data.abv||0,price:+data.price||0,date:data.date||"",remaining:+data.remaining});
+save();render();return b;}
+function deleteBottle(id){const n=bottles.length;bottles=bottles.filter(x=>x.id!==id);save();render();return bottles.length<n;}
+function addNote(bottleId,note){const b=bottles.find(x=>x.id===bottleId);if(!b)return null;
+const n={id:uid(),date:note.date,score:Math.min(100,Math.max(0,+note.score||0)),aroma:note.aroma||[],palate:note.palate||[],finish:note.finish||[],text:note.text||""};
+b.notes.unshift(n);save();render();return n;}
+function filterBottles(o){o=o||{};const q=(o.q||"").trim().toLowerCase();
+let list=bottles.filter(b=>(!q||(b.distillery+b.name+b.region).toLowerCase().includes(q))&&(!o.region||b.region===o.region));
+const s=o.sort||"new";
+list=[...list].sort((a,b)=>s==="price-desc"?b.price-a.price:s==="price-asc"?a.price-b.price:
+s==="score"?(avgScore(b)||0)-(avgScore(a)||0):s==="name"?(a.distillery+a.name).localeCompare(b.distillery+b.name,"zh-Hant"):
+String(b.date).localeCompare(String(a.date)));
+return list;}
+function stats(){const scores=bottles.map(avgScore).filter(x=>x!=null);
+const regions={};bottles.forEach(b=>regions[b.region]=(regions[b.region]||0)+1);
+return {count:bottles.length,totalValue:bottles.reduce((s,b)=>s+ +b.price||0,0),
+avgScore:scores.length?+(scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1):null,
+noteCount:bottles.reduce((s,b)=>s+(b.notes?b.notes.length:0),0),regions};}
+function exportJSON(){return JSON.stringify({app:"whisky-journal",version:1,bottles},null,2);}
+function importJSON(text){const data=JSON.parse(text);const list=Array.isArray(data)?data:data.bottles;
+if(!Array.isArray(list))throw new Error("格式錯誤：找不到 bottles 陣列");
+bottles=list.map(b=>({id:b.id||uid(),distillery:String(b.distillery||""),name:String(b.name||""),age:b.age||"",region:b.region||"其他",
+abv:+b.abv||0,price:+b.price||0,date:b.date||"",remaining:+b.remaining==null?100:+b.remaining,notes:Array.isArray(b.notes)?b.notes:[]}));
+save();render();return bottles.length;}
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+let noteSel={aroma:new Set(),palate:new Set(),finish:new Set()};
+function renderTags(){["aroma","palate","finish"].forEach(k=>{const el=$("n-"+k);if(!el)return;
+el.innerHTML=TAGS.map(t=>`<button type="button" class="chip ${noteSel[k].has(t)?"on":""}" data-k="${k}" data-t="${t}">${t}</button>`).join("");});
+document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>{
+const s=noteSel[b.dataset.k];s.has(b.dataset.t)?s.delete(b.dataset.t):s.add(b.dataset.t);renderTags();}));}
+function renderStats(){const s=stats();
+$("stats").innerHTML=[[s.count,"酒瓶數"],["NT$ "+s.totalValue.toLocaleString(),"購入總值"],
+[s.avgScore==null?"—":s.avgScore,"平均評分"],[s.noteCount,"品飲筆記"]]
+.map(x=>`<div><div class="big">${x[0]}</div><div class="muted">${x[1]}</div></div>`).join("");
+const maxR=Math.max(1,...Object.values(s.regions));
+$("regionBars").innerHTML=Object.entries(s.regions).sort((a,b)=>b[1]-a[1]).map(([r,n])=>
+`<div class="bar-row"><span>${esc(r)}</span><span class="bar"><i style="width:${n/maxR*100}%"></i></span><span>${n} 瓶</span></div>`).join("")||'<p class="muted">尚無酒瓶。</p>';
+const buckets=[0,0,0,0,0];bottles.forEach(b=>{const a=avgScore(b);if(a!=null)buckets[Math.min(4,Math.floor(a/20))]++;});
+const labels=["0–19","20–39","40–59","60–79","80–100"],maxB=Math.max(1,...buckets);
+$("scoreBars").innerHTML=labels.map((l,i)=>`<div class="bar-row"><span>${l} 分</span><span class="bar"><i style="width:${buckets[i]/maxB*100}%"></i></span><span>${buckets[i]} 瓶</span></div>`).join("");
+try{const c=$("scoreChart"),ctx=(window.CanvasRenderingContext2D&&c.getContext)?c.getContext("2d"):null;if(ctx){ctx.clearRect(0,0,c.width,c.height);
+ctx.fillStyle="#f59e0b";buckets.forEach((n,i)=>{const h=n/maxB*160;ctx.fillRect(50+i*115,190-h,70,h);
+ctx.fillStyle="#f3e9d7";ctx.font="15px sans-serif";ctx.fillText(labels[i],50+i*115,212);ctx.fillText(String(n),78+i*115,180-h);ctx.fillStyle="#f59e0b";});}}catch(e){}}
+function render(){renderStats();
+const list=filterBottles({q:$("q").value,region:$("regionFilter").value,sort:$("sort").value});
+$("listCount").textContent=`顯示 ${list.length} / ${bottles.length} 瓶（標示者可自由刪除）`;
+$("grid").innerHTML=list.length?list.map(b=>{const a=avgScore(b);return `<article class="bottle">
+<h3>${esc(b.distillery)} · ${esc(b.name)}</h3>
+<p class="muted">${esc(b.region)} · ${esc(b.age||"—")} · ${b.abv}% ABV<br>購入 NT$ ${(+b.price).toLocaleString()}（${esc(b.date||"未填日期")}）· 剩餘 ${b.remaining}%<br>
+平均評分：${a==null?"尚無筆記":a+" 分"}（${b.notes.length} 則筆記）</p>
+<div class="bar"><i style="width:${b.remaining}%"></i></div>
+<p><button data-note="${b.id}">✍️ 品飲筆記</button> <button class="alt" data-edit="${b.id}">編輯</button>
+<button class="danger" data-del="${b.id}">刪除</button></p></article>`;}).join(""):'<p class="muted">酒櫃是空的，新增第一瓶吧。</p>';
+document.querySelectorAll("[data-del]").forEach(btn=>btn.addEventListener("click",()=>{
+const b=bottles.find(x=>x.id===btn.dataset.del);
+if(confirm(`確定刪除「${b.distillery} ${b.name}」與其品飲筆記？`))deleteBottle(b.id);}));
+document.querySelectorAll("[data-edit]").forEach(btn=>btn.addEventListener("click",()=>startEdit(btn.dataset.edit)));
+document.querySelectorAll("[data-note]").forEach(btn=>btn.addEventListener("click",()=>openNotes(btn.dataset.note)));}
+function startEdit(id){const b=bottles.find(x=>x.id===id);if(!b)return;
+$("f-id").value=b.id;$("f-distillery").value=b.distillery;$("f-name").value=b.name;$("f-age").value=b.age;
+$("f-region").value=b.region;$("f-abv").value=b.abv;$("f-price").value=b.price;$("f-date").value=b.date;
+$("f-remaining").value=b.remaining;$("remVal").textContent=b.remaining+"%";
+$("formTitle").textContent="✏️ 編輯酒瓶";$("cancelEdit").style.display="";window.scrollTo({top:0,behavior:"smooth"});}
+function resetForm(){$("bottleForm").reset();$("f-id").value="";$("f-abv").value=43;$("f-price").value=0;
+$("f-remaining").value=100;$("remVal").textContent="100%";$("formTitle").textContent="➕ 新增酒瓶";$("cancelEdit").style.display="none";}
+function openNotes(id){const b=bottles.find(x=>x.id===id);if(!b)return;
+$("noteCard").style.display="";$("n-bottle").value=id;
+$("noteTitle").textContent=`✍️ ${b.distillery} · ${b.name} — 新增品飲筆記`;
+$("n-date").value=new Date().toISOString().slice(0,10);
+$("noteHistory").innerHTML=b.notes.length?b.notes.map(n=>`<div class="note"><strong>${esc(n.date)} · ${n.score} 分</strong><br>
+香氣：${n.aroma.map(t=>`<span class="tag">${esc(t)}</span>`).join("")||"—"}<br>
+口感：${n.palate.map(t=>`<span class="tag">${esc(t)}</span>`).join("")||"—"}<br>
+尾韻：${n.finish.map(t=>`<span class="tag">${esc(t)}</span>`).join("")||"—"}
+${n.text?`<br>${esc(n.text)}`:""}</div>`).join(""):'<p class="muted">尚無品飲筆記。</p>';
+if($("noteCard").scrollIntoView)$("noteCard").scrollIntoView({behavior:"smooth"});}
+function init(){REGIONS.forEach(r=>$("regionFilter").insertAdjacentHTML("beforeend",`<option>${r}</option>`));
+["q","regionFilter","sort"].forEach(id=>$(id).addEventListener("input",render));
+$("f-remaining").addEventListener("input",e=>$("remVal").textContent=e.target.value+"%");
+$("cancelEdit").addEventListener("click",resetForm);
+$("bottleForm").addEventListener("submit",e=>{e.preventDefault();
+const data={distillery:$("f-distillery").value.trim(),name:$("f-name").value.trim(),age:$("f-age").value.trim(),
+region:$("f-region").value,abv:$("f-abv").value,price:$("f-price").value,date:$("f-date").value,remaining:$("f-remaining").value};
+if(!data.distillery||!data.name)return;
+$("f-id").value?updateBottle($("f-id").value,data):addBottle(data);resetForm();});
+$("noteForm").addEventListener("submit",e=>{e.preventDefault();const id=$("n-bottle").value;
+addNote(id,{date:$("n-date").value,score:$("n-score").value,aroma:[...noteSel.aroma],palate:[...noteSel.palate],
+finish:[...noteSel.finish],text:$("n-text").value.trim()});
+noteSel={aroma:new Set(),palate:new Set(),finish:new Set()};renderTags();$("n-text").value="";openNotes(id);});
+$("exportBtn").addEventListener("click",()=>{const t=exportJSON();$("ioText").value=t;
+try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"application/json"}));
+a.download="whisky-journal.json";a.click();}catch(e){}
+$("ioMsg").textContent="已匯出。";});
+$("importBtn").addEventListener("click",()=>{try{const n=importJSON($("ioText").value);
+$("ioMsg").textContent=`匯入成功，共 ${n} 瓶。`;}catch(e){$("ioMsg").textContent="匯入失敗："+e.message;}});
+$("importFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;
+f.text().then(t=>{$("ioText").value=t;$("importBtn").click();});});
+renderTags();render();}
+window.__app={get bottles(){return bottles;},TAGS,REGIONS,seed,addBottle,updateBottle,deleteBottle,addNote,
+filterBottles,stats,avgScore,exportJSON,importJSON,KEY};
+init();
+</script></body></html>
